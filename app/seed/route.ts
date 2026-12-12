@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import postgres from 'postgres';
-import { invoices, customers, revenue, users } from '../lib/placeholder-data';
+import { customers, invoices, revenue, users } from '../lib/placeholder-data';
 
 const sql = postgres(process.env.POSTGRES_URL!, {
   ssl: process.env.NODE_ENV === 'production' ? 'require' : false,
@@ -65,6 +65,7 @@ async function seedCustomers() {
       id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
       email VARCHAR(255) NOT NULL,
+      phone VARCHAR(255) NOT NULL,
       image_url VARCHAR(255) NOT NULL
     );
   `;
@@ -72,8 +73,8 @@ async function seedCustomers() {
   const insertedCustomers = await Promise.all(
     customers.map(
       (customer) => sql`
-        INSERT INTO customers (id, name, email, image_url)
-        VALUES (${customer.id}, ${customer.name}, ${customer.email}, ${customer.image_url})
+        INSERT INTO customers (id, name, email, phone, image_url)
+        VALUES (${customer.id}, ${customer.name}, ${customer.email}, ${customer.phone}, ${customer.image_url})
         ON CONFLICT (id) DO NOTHING;
       `,
     ),

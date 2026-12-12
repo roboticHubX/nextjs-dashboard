@@ -13,6 +13,7 @@ export type Customer = {
   id: string;
   name: string;
   email: string;
+  phone: string;
   image_url: string;
 };
 
@@ -85,4 +86,12 @@ export type InvoiceForm = {
   customer_id: string;
   amount: number;
   status: 'pending' | 'paid';
+};
+
+export type CustomerForm = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  image_url: string;
 };
