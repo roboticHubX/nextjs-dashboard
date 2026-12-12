@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import postgres from "postgres";
 import { z } from 'zod';
 import { setFlash } from '@/app/lib/flash';
+import { formatCurrency } from '@/app/lib/utils';
 import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -160,6 +161,7 @@ export async function createInvoice(prevState: State, formData: FormData) {
   }
 
   // Revalidate the cache for the invoices page and redirect the user.
+  await setFlash(`Invoice of ${formatCurrency(amountInCents)} was created.`);
   revalidatePath('/dashboard/invoices');
   redirect('/dashboard/invoices');
 }
@@ -200,6 +202,7 @@ export async function updateInvoice(
     };
   }
 
+  await setFlash(`Invoice of ${formatCurrency(amountInCents)} was updated.`);
   revalidatePath('/dashboard/invoices');
   redirect('/dashboard/invoices');
 }
@@ -329,20 +332,34 @@ export async function updateCustomer(
   redirect('/dashboard/customers');
 }
 
-export async function deleteInvoice(id: string) {
+export async function deleteInvoice(
+  id: string,
+  prevState: DeleteState,
+): Promise<DeleteState> {
+  let deleted: { amount: number; name: string } | undefined;
   try {
-     await sql`
-    DELETE FROM invoices
-    WHERE id = ${id}
-  `;
+    // Join customers so the success message can name who it was for.
+    [deleted] = await sql<{ amount: number; name: string }[]>`
+      DELETE FROM invoices
+      USING customers
+      WHERE invoices.id = ${id} AND customers.id = invoices.customer_id
+      RETURNING invoices.amount, customers.name
+    `;
   } catch (error) {
-    // We'll also log the error to the console for now
     console.error(error);
-    throw new Error('Database Error: Failed to Delete Invoice.');
+    return { message: 'Database Error: Failed to delete invoice.' };
   }
 
+  if (!deleted) {
+    return { message: 'This invoice no longer exists.' };
+  }
+
+  await setFlash(
+    `Invoice of ${formatCurrency(deleted.amount)} for ${deleted.name} was deleted.`,
+  );
+  // No redirect: stay on the current page (keeps search and pagination).
   revalidatePath('/dashboard/invoices');
-  redirect('/dashboard/invoices');
+  return { message: null };
 }
 
 export async function deleteUser(id: string) {
@@ -361,14 +378,15 @@ export async function deleteUser(id: string) {
   redirect('/dashboard/users');
 }
 
-export type DeleteCustomerState = {
+/** Result of a delete action, shown in the confirmation dialog on failure. */
+export type DeleteState = {
   message: string | null;
 };
 
 export async function deleteCustomer(
   id: string,
-  prevState: DeleteCustomerState,
-): Promise<DeleteCustomerState> {
+  prevState: DeleteState,
+): Promise<DeleteState> {
   let deleted: { name: string; image_url: string } | undefined;
   try {
     // RETURNING gives us the name and photo path in the same query.

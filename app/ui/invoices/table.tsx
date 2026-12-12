@@ -47,7 +47,11 @@ export default async function InvoicesTable({
                   </div>
                   <div className="flex justify-end gap-2">
                     <UpdateInvoice id={invoice.id} />
-                    <DeleteInvoice id={invoice.id} />
+                    <DeleteInvoice
+                      id={invoice.id}
+                      customerName={invoice.name}
+                      amount={invoice.amount}
+                    />
                   </div>
                 </div>
               </div>
@@ -109,7 +113,11 @@ export default async function InvoicesTable({
                   <td className="whitespace-nowrap py-3 pl-6 pr-3">
                     <div className="flex justify-end gap-3">
                       <UpdateInvoice id={invoice.id} />
-                      <DeleteInvoice id={invoice.id} />
+                      <DeleteInvoice
+                        id={invoice.id}
+                        customerName={invoice.name}
+                        amount={invoice.amount}
+                      />
                     </div>
                   </td>
                 </tr>
