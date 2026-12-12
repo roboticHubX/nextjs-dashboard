@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import postgres from "postgres";
 import { z } from 'zod';
+import { setFlash } from '@/app/lib/flash';
 import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -251,6 +252,7 @@ export async function createCustomer(
   }
 
   // Revalidate the cache for the customers page and redirect the user.
+  await setFlash(`Customer "${name}" was created.`);
   revalidatePath('/dashboard/customers');
   redirect('/dashboard/customers');
 }
@@ -321,6 +323,7 @@ export async function updateCustomer(
     await deleteCustomerImage(oldImageUrl);
   }
 
+  await setFlash(`Customer "${name}" was updated.`);
   revalidatePath('/dashboard/customers');
   revalidatePath(`/dashboard/customers/${id}/edit`);
   redirect('/dashboard/customers');
@@ -358,20 +361,47 @@ export async function deleteUser(id: string) {
   redirect('/dashboard/users');
 }
 
-export async function deleteCustomer(id: string) {
+export type DeleteCustomerState = {
+  message: string | null;
+};
+
+export async function deleteCustomer(
+  id: string,
+  prevState: DeleteCustomerState,
+): Promise<DeleteCustomerState> {
+  let deleted: { name: string; image_url: string } | undefined;
   try {
-     await sql`
-    DELETE FROM customers
-    WHERE id = ${id}
-  `;
+    // RETURNING gives us the name and photo path in the same query.
+    [deleted] = await sql<{ name: string; image_url: string }[]>`
+      DELETE FROM customers
+      WHERE id = ${id}
+      RETURNING name, image_url
+    `;
   } catch (error) {
-    // We'll also log the error to the console for now
     console.error(error);
-    throw new Error('Database Error: Failed to Delete Customer.');
+    // 23503 = foreign_key_violation: the customer still has invoices.
+    if ((error as { code?: string }).code === '23503') {
+      return {
+        message: 'This customer has invoices. Delete their invoices first.',
+      };
+    }
+    return { message: 'Database Error: Failed to delete customer.' };
   }
 
+  if (!deleted) {
+    return { message: 'This customer no longer exists.' };
+  }
+
+  // Remove the profile photo only once the row is gone, and only if it was
+  // uploaded via the form (seed images in public/customers are tracked in git).
+  if (UPLOADED_IMAGE_PATTERN.test(deleted.image_url)) {
+    await deleteCustomerImage(deleted.image_url);
+  }
+
+  await setFlash(`Customer "${deleted.name}" was deleted.`);
+  // No redirect: stay on the current page (keeps search and pagination).
   revalidatePath('/dashboard/customers');
-  redirect('/dashboard/customers');
+  return { message: null };
 }
 
 export async function authenticate(

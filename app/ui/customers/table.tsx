@@ -44,7 +44,7 @@ export default async function CustomersTable({
                     <div className="flex w-full items-center justify-between pt-4">
                       <div className="flex justify-end gap-2">
                         <UpdateCustomer id={customer.id} />
-                        <DeleteCustomer id={customer.id} />
+                        <DeleteCustomer id={customer.id} name={customer.name} />
                       </div>
                     </div>
                     <div className="pt-4 text-sm">
@@ -86,7 +86,7 @@ export default async function CustomersTable({
                       <td className="whitespace-nowrap bg-white px-4 py-5 text-sm">
                         <div className="flex justify-end gap-3">
                           <UpdateCustomer id={customer.id} />
-                          <DeleteCustomer id={customer.id} />
+                          <DeleteCustomer id={customer.id} name={customer.name} />
                         </div>
                       </td>
                     </tr>

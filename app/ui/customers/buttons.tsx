@@ -1,4 +1,4 @@
-import { deleteCustomer, deleteUser } from '@/app/lib/actions';
+import { deleteUser } from '@/app/lib/actions';
 import { PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 
@@ -37,17 +37,8 @@ export function UpdateCustomer({ id }: { id: string }) {
   );
 }
 
-export function DeleteCustomer({ id }: { id: string }) {
-  const deleteCustomerWithId = deleteCustomer.bind(null, id);
-  return (
-    <form action={deleteCustomerWithId}>
-      <button type="submit" className="rounded-md border p-2 hover:bg-gray-100">
-        <span className="sr-only">Delete</span>
-        <TrashIcon className="w-5" />
-      </button>
-    </form>
-  );
-}
+// Client component with a confirmation dialog.
+export { DeleteCustomer } from './delete-customer';
 
 export function UpdateUser({ id }: { id: string }) {
   return (

@@ -1,4 +1,6 @@
 import { fetchCustomersPages } from "@/app/lib/data";
+import { getFlash } from "@/app/lib/flash";
+import FlashToast from "@/app/ui/flash-toast";
 import { CreateCustomer } from "@/app/ui/customers/buttons";
 import Pagination from "@/app/ui/customers/pagination";
 import Table from "@/app/ui/customers/table";
@@ -21,10 +23,14 @@ export default async function Page(props: {
   const searchParams = await props.searchParams;
   const query = searchParams?.query || '';
   const currentPage = Number(searchParams?.page) || 1;
-  const totalPages = await fetchCustomersPages(query);
+  const [totalPages, flash] = await Promise.all([
+    fetchCustomersPages(query),
+    getFlash(),
+  ]);
 
   return (
     <div className="w-full">
+      {flash && <FlashToast key={flash.id} flash={flash} />}
       <div className="flex w-full items-center justify-between">
         <h1 className={`${lusitana.className} text-2xl`}>Customers</h1>
       </div>
